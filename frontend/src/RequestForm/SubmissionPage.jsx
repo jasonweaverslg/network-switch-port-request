@@ -1,4 +1,6 @@
+import { useEffect, useMemo } from "react";
 import { Navigate, useNavigate } from "react-router";
+import { buildRequestCsv, DUMMY_USER } from "../utils/exportCsv.js";
 import { useApp } from "../state/AppContext.jsx";
 import GradientTitle from "../components/GradientTitle/GradientTitle.jsx";
 import SuccessIcon from "../components/SuccessIcon/SuccessIcon.jsx";
@@ -6,33 +8,73 @@ import SummaryCell from "../components/SummaryCell/SummaryCell.jsx";
 import Button from "../components/Button/Button.jsx";
 
 export default function SubmissionPage() {
-  const { state, dispatch, site, device, techGroup, signedIn } = useApp();
+  const { state, dispatch, site, device, techGroup } = useApp();
   const navigate = useNavigate();
 
-  if (!signedIn) return <Navigate to="/login" replace />;
+  const csvUrl = useMemo(() => {
+    if (!state.submitted || !site || !device) return null;
+    const csv = buildRequestCsv({
+      user: DUMMY_USER,
+      submittedAt: state.submittedAt,
+      site,
+      device,
+      port: state.port,
+      techGroup,
+      techGroupOther: state.techGroupOther,
+    });
+    return URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+  }, [
+    state.submitted,
+    state.submittedAt,
+    state.port,
+    state.techGroupOther,
+    site,
+    device,
+    techGroup,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (csvUrl) URL.revokeObjectURL(csvUrl);
+    };
+  }, [csvUrl]);
+
   if (!state.submitted || !site || !device) return <Navigate to="/" replace />;
+
+  const fileName = `port-request-${(state.submittedAt || "").replace(/[:.]/g, "-")}.csv`;
 
   return (
     <main className="center-page">
       <div className="confirm">
-        <div className="panel panel--done">
-          <div className="confirm__head">
+        <div className="panel panel-done">
+          <div className="confirm_head">
             <SuccessIcon />
             <GradientTitle size="md">Request submitted</GradientTitle>
             <div className="subtitle">
               Your switch port access request has been recorded.
             </div>
           </div>
-          <div className="confirm__grid">
+          <div className="confirm_grid">
             <SummaryCell label="Site" value={site.name} />
             <SummaryCell label="Device" value={device.name} />
             <SummaryCell label="Floor" value={device.floor} />
             <SummaryCell label="Port" value={state.port} />
             <SummaryCell
               label="Purpose"
-              value={techGroup || "No comment provided"}
+              value={
+                techGroup === "Other"
+                  ? `Other - ${state.techGroupOther.trim()}`
+                  : techGroup || "No comment provided"
+              }
               span2
             />
+          </div>
+          <div className="subtitle">
+            <a href={csvUrl} download={fileName}>
+              Download request (CSV)
+            </a>
           </div>
           <div className="flex-row-wrap gap-8">
             <Button
@@ -43,15 +85,6 @@ export default function SubmissionPage() {
               }}
             >
               Submit another request
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                dispatch({ type: "signOut" });
-                navigate("/login");
-              }}
-            >
-              Sign out
             </Button>
           </div>
         </div>

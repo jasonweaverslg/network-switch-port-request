@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+// Must match .sd_list max-height in styles.css
+const LIST_MAX_HEIGHT = 240;
 
 export default function SearchableSelect({
   id,
@@ -18,6 +21,21 @@ export default function SearchableSelect({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const activeRef = useRef(null);
+  const wrapRef = useRef(null);
+  const [dropUp, setDropUp] = useState(false);
+
+  // Open upward if the list wouldn't fit below the input but there's more room above
+  useLayoutEffect(() => {
+    if (!open) return;
+    function measure() {
+      const r = wrapRef.current.getBoundingClientRect();
+      const below = window.innerHeight - r.bottom;
+      setDropUp(below < LIST_MAX_HEIGHT && r.top > below);
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open]);
 
   // Selected and filtered dropdown items
   const q = query.trim().toLowerCase();
@@ -68,7 +86,7 @@ export default function SearchableSelect({
   // Dropdown Render
   const listId = id + "-list";
   return (
-    <div className="sd">
+    <div className="sd" ref={wrapRef}>
       <input
         id={id}
         className="fc"
@@ -100,7 +118,7 @@ export default function SearchableSelect({
         }}
       />
       <svg
-        className="sd__chevron"
+        className="sd_chevron"
         aria-hidden="true"
         width="16"
         height="16"
@@ -114,7 +132,11 @@ export default function SearchableSelect({
         <path d="M6 9l6 6 6-6" />
       </svg>
       {open && (
-        <div className="sd__list" id={listId} role="listbox">
+        <div
+          className={"sd_list" + (dropUp ? " sd_list-up" : "")}
+          id={listId}
+          role="listbox"
+        >
           {shown.map((i, idx) => (
             <button
               key={getKey(i)}
@@ -125,7 +147,7 @@ export default function SearchableSelect({
               tabIndex={-1}
               aria-selected={idx === activeIdx}
               className={
-                "sd__item" + (idx === activeIdx ? " sd__item--active" : "")
+                "sd_item" + (idx === activeIdx ? " sd_item-active" : "")
               }
               onMouseEnter={() => setActive(idx)}
               onMouseDown={() => choose(i)}
@@ -133,7 +155,7 @@ export default function SearchableSelect({
               {renderItem(i)}
             </button>
           ))}
-          {shown.length === 0 && <div className="sd__empty">{emptyText}</div>}
+          {shown.length === 0 && <div className="sd_empty">{emptyText}</div>}
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ export default function PortGrid({ selected, onSelect }) {
             key={n}
             type="button"
             id={`port-${n}`}
-            className={"port" + (sel ? " port--selected" : "")}
+            className={"port" + (sel ? " port-selected" : "")}
             aria-pressed={sel}
             aria-label={`Port ${n}`}
             onClick={() => onSelect(n)}

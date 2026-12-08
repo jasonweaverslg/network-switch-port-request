@@ -2,7 +2,7 @@ export default function Button({ variant, block, type = "button", children, ...r
   return (
     <button
       type={type}
-      className={`btn btn--${variant}${block ? " btn--block" : ""}`}
+      className={`btn btn-${variant}${block ? " btn-block" : ""}`}
       {...rest}
     >
       {children}

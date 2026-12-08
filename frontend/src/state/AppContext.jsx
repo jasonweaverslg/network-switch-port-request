@@ -1,47 +1,64 @@
-import { createContext, useContext, useReducer } from "react";
-import { SITES, TECHGROUPS } from "../data/mock.js";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useReducer,
+  useState,
+} from "react";
+import { getConfig } from "../api/client.js";
 
 // const blankForm = { siteId: null, deviceId: null, port: null, comment: "" };
-const blankForm = { siteId: null, deviceId: null, port: null, techGroup: null };
+const blankForm = {
+  siteId: null,
+  deviceId: null,
+  port: null,
+  techGroup: null,
+  techGroupOther: "",
+};
 const initial = {
-  username: "",
-  password: "",
-  loginError: false,
-  signedIn: false,
   submitted: false,
+  submittedAt: null,
   ...blankForm,
 };
 
 function reducer(s, a) {
   switch (a.type) {
-    case "setUsername":
-      return { ...s, username: a.v, loginError: false };
-    case "setPassword":
-      return { ...s, password: a.v, loginError: false };
-    case "signIn":
-      return s.username.trim() && s.password
-        ? { ...s, signedIn: true, password: "", loginError: false }
-        : { ...s, loginError: true };
-    case "signOut":
-      return { ...initial };
     case "pickSite":
       return { ...s, siteId: a.id, deviceId: null, port: null, comment: "" };
     case "pickDevice":
-      return { ...s, deviceId: a.id, port: null, techGroup: null, comment: "" };
+      return {
+        ...s,
+        deviceId: a.id,
+        port: null,
+        techGroup: null,
+        techGroupOther: "",
+        comment: "",
+      };
     case "pickPort":
-      return { ...s, port: a.n, techGroup: null };
+      return { ...s, port: a.n, techGroup: null, techGroupOther: "" };
     case "pickTechGroup":
-      return { ...s, techGroup: a.t };
+      return {
+        ...s,
+        techGroup: a.t,
+        techGroupOther: a.t === "Other" ? s.techGroupOther : "",
+      };
+    case "setTechGroupOther":
+      return { ...s, techGroupOther: a.v };
     // case "setComment":
     //   return { ...s, comment: a.v };
     case "resetForm":
       return { ...s, ...blankForm };
     case "submit":
-      return s.siteId && s.deviceId && s.port && s.techGroup !== null
-        ? { ...s, submitted: true }
+      return s.siteId &&
+        s.deviceId &&
+        s.port &&
+        s.techGroup !== null &&
+        (s.techGroup !== "Other" || s.techGroupOther.trim())
+        ? { ...s, submitted: true, submittedAt: a.at }
         : s;
     case "another":
-      return { ...s, ...blankForm, submitted: false };
+      return { ...s, ...blankForm, submitted: false, submittedAt: null };
     default:
       return s;
   }
@@ -49,15 +66,59 @@ function reducer(s, a) {
 
 const AppContext = createContext(null);
 
+const emptyConfig = { sites: [], ports: [], techGroups: [] };
+
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initial);
-  const site = SITES.find((x) => x.id === state.siteId) || null;
+  const [config, setConfig] = useState(emptyConfig);
+  const [status, setStatus] = useState("loading"); // loading | ready | error
+  const [loadError, setLoadError] = useState("");
+
+  const refreshConfig = useCallback(async () => {
+    try {
+      setConfig(await getConfig());
+      setStatus("ready");
+    } catch (e) {
+      setLoadError(e.message);
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshConfig();
+  }, [refreshConfig]);
+
+  const { sites, ports, techGroups } = config;
+  const site = sites.find((x) => x.id === state.siteId) || null;
   const device = site
     ? site.devices.find((x) => x.id === state.deviceId) || null
     : null;
   const techGroup = device
-    ? TECHGROUPS.find((x) => x === state.techGroup)
+    ? techGroups.find((x) => x === state.techGroup)
     : null;
+
+  if (status !== "ready") {
+    return (
+      <div className="form-page" role="status">
+        {status === "loading" ? (
+          "Loading…"
+        ) : (
+          <>
+            <p>Couldn’t load form options: {loadError}</p>
+            <button
+              onClick={() => {
+                setStatus("loading");
+                refreshConfig();
+              }}
+            >
+              Retry
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -66,7 +127,10 @@ export function AppProvider({ children }) {
         site,
         device,
         techGroup,
-        signedIn: state.signedIn,
+        sites,
+        ports,
+        techGroups,
+        refreshConfig,
       }}
     >
       {children}

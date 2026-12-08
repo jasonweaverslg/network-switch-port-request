@@ -1,7 +1,7 @@
 export default function Field({ id, label, required, style, children }) {
   return (
     <div className="field" style={style}>
-      <label className="field__label" htmlFor={id}>
+      <label className="field_label" htmlFor={id}>
         {label}
         {required && (
           <>

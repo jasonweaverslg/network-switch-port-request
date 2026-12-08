@@ -33,6 +33,8 @@
   --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.15); /* dropdown list */
   --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.15); /* input focus */
   --focus-ring-strong: 0 0 0 3px rgba(59, 130, 246, 0.35); /* buttons / keyboard focus */
+  --admin-panel-width: min(600px, 100vw);
+  --topbar-height: 40px; /* approx. height of the sticky top bar; offsets the admin ribbon */
 }
 
 html,
@@ -122,11 +124,11 @@ textarea {
   background-clip: text;
   color: transparent;
 }
-.gradient-title--lg {
+.gradient-title-lg {
   font-size: 32px;
   line-height: 1.15;
 }
-.gradient-title--md {
+.gradient-title-md {
   font-size: 28px;
   line-height: 1.2;
 }
@@ -161,7 +163,16 @@ textarea {
   flex-direction: column;
   gap: 4px;
 }
-.field__label {
+.field-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.field-row > .field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.field_label {
   font-size: 11px;
   font-style: italic;
   color: var(--gray-500);
@@ -218,23 +229,23 @@ textarea.fc {
   opacity: 0.6;
   cursor: not-allowed;
 }
-.btn--primary {
+.btn-primary {
   background: var(--blue-600);
   color: #fff;
   border: 1px solid var(--blue-600);
 }
-.btn--primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled) {
   background: var(--blue-700);
 }
-.btn--secondary {
+.btn-secondary {
   background: #fff;
   color: var(--gray-600);
   border: 1px solid var(--gray-300);
 }
-.btn--secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled) {
   background: var(--gray-100);
 }
-.btn--block {
+.btn-block {
   width: 100%;
 }
 .link-btn {
@@ -262,7 +273,7 @@ textarea.fc {
   flex-direction: column;
   gap: 16px;
 }
-.panel--done {
+.panel-done {
   padding: 32px 24px;
   gap: 20px;
 }
@@ -277,7 +288,7 @@ textarea.fc {
   flex-direction: column;
   gap: 16px;
 }
-.card--done {
+.card-done {
   border-left-color: var(--success);
 }
 .alert-error {
@@ -296,7 +307,7 @@ textarea.fc {
   flex-direction: column;
   gap: 24px;
 }
-.login__head {
+.login_head {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -305,8 +316,11 @@ textarea.fc {
   background: #fff;
   border-bottom: 1px solid var(--gray-200);
   box-shadow: var(--shadow-xs);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
-.topbar__inner {
+.topbar_inner {
   /* max-width: 760px; */
   margin: 0 auto;
   padding: 12px 40px;
@@ -315,13 +329,6 @@ textarea.fc {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-.topbar__user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--gray-600);
 }
 .form-page {
   max-width: 760px;
@@ -340,20 +347,20 @@ textarea.fc {
   flex-direction: column;
   gap: 24px;
 }
-.confirm__head {
+.confirm_head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
 }
-.confirm__grid {
+.confirm_grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   border-top: 1px solid var(--gray-200);
   padding-top: 20px;
 }
-.confirm__grid .span-2 {
+.confirm_grid .span-2 {
   grid-column: span 2;
 }
 .success-icon {
@@ -373,13 +380,13 @@ textarea.fc {
 .sd .fc {
   padding-right: 44px;
 }
-.sd__chevron {
+.sd_chevron {
   position: absolute;
   right: 16px;
   top: 15px;
   pointer-events: none;
 }
-.sd__list {
+.sd_list {
   position: absolute;
   left: 0;
   right: 0;
@@ -393,7 +400,14 @@ textarea.fc {
   max-height: 240px;
   overflow-y: auto;
 }
-.sd__item {
+.sd_list-up {
+  top: auto;
+  bottom: 100%;
+  border-top: 2px solid var(--blue-500);
+  border-bottom: 1px solid var(--gray-200);
+  border-radius: 6px 6px 0 0;
+}
+.sd_item {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -406,18 +420,18 @@ textarea.fc {
   color: var(--gray-800);
   cursor: pointer;
 }
-.sd__item:hover,
-.sd__item--active {
+.sd_item:hover,
+.sd_item-active {
   background: var(--blue-50);
   color: var(--blue-700);
 }
-.sd__item-name {
+.sd_item-name {
   font-weight: 600;
 }
-.sd__item-floor {
+.sd_item-floor {
   color: var(--gray-500);
 }
-.sd__empty {
+.sd_empty {
   padding: 12px 16px;
   font-size: 14px;
   color: var(--gray-500);
@@ -440,7 +454,7 @@ textarea.fc {
   color: var(--gray-700);
   border: 2px solid var(--gray-200);
 }
-.port:hover:not(.port--selected) {
+.port:hover:not(.port-selected) {
   border-color: var(--blue-500);
   color: var(--blue-700);
 }
@@ -448,8 +462,125 @@ textarea.fc {
   outline: none;
   box-shadow: var(--focus-ring-strong);
 }
-.port--selected {
+.port-selected {
   background: var(--blue-600);
   color: #fff;
   border-color: var(--blue-600);
+}
+
+/* ---------- admin panel (ribbon + slide-in drawer) ---------- */
+.admin-ribbon {
+  position: fixed;
+  right: 0;
+  top: calc(var(--topbar-height) + 24px);
+  z-index: 10002; /* above the scrim and drawer so it can ride the drawer's edge */
+  padding: 14px 8px;
+  writing-mode: vertical-rl;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--brand-900);
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition:
+    transform 0.25s ease,
+    background 0.15s ease;
+}
+.admin-ribbon:hover {
+  background: var(--brand-700);
+}
+.admin-ribbon:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-strong);
+}
+/* Open: the ribbon slides left with the drawer and sits on its left edge. */
+.admin-ribbon-open {
+  transform: translateX(calc(var(--admin-panel-width) * -1));
+}
+/* Drawer is full width on narrow screens, so there is no edge to ride: tuck the ribbon away. */
+@media (max-width: 600px) {
+  .admin-ribbon-open {
+    transform: translateX(100%);
+    visibility: hidden;
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+}
+.admin-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10000; /* above dropdown lists (9999) */
+  background: rgba(17, 24, 39, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+.admin-scrim-open {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.admin-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10001;
+  width: var(--admin-panel-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--gray-50);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15);
+  transform: translateX(100%);
+  visibility: hidden; /* keeps the closed drawer out of the tab order */
+  transition:
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+.admin-panel-open {
+  transform: translateX(0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+.admin-panel_header {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 20px;
+  background: #fff;
+  border-bottom: 1px solid var(--gray-200);
+}
+.admin-panel_close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--gray-600);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.admin-panel_close:hover {
+  background: var(--gray-100);
+  color: var(--gray-800);
+}
+.admin-panel_close:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-ribbon,
+  .admin-scrim,
+  .admin-panel {
+    transition: none;
+  }
 }

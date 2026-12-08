@@ -1,48 +1,54 @@
 import "./RequestForm.css";
-import { Navigate, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
+import { useState } from "react";
 import { useApp } from "../state/AppContext.jsx";
-import { SITES, TECHGROUPS } from "../data/mock.js";
-import Eyebrow from "../components/Eyebrow/Eyebrow.jsx";
+import { submitRequest } from "../api/client.js";
+import NavBar from "../components/NavBar/NavBar.jsx";
+import AdminPanel from "../components/AdminPanel/AdminPanel.jsx";
 import GradientTitle from "../components/GradientTitle/GradientTitle.jsx";
-import LinkButton from "../components/LinkButton/LinkButton.jsx";
 import Card from "../components/Card/Card.jsx";
 import Field from "../components/Field/Field.jsx";
 import TextArea from "../components/Field/TextArea.jsx";
+import TextInput from "../components/Field/TextInput.jsx";
 import SearchableSelect from "../components/SearchableSelect/SearchableSelect.jsx";
 import PortGrid from "../components/PortGrid/PortGrid.jsx";
 import Button from "../components/Button/Button.jsx";
 
 export default function RequestForm() {
-  const { state, dispatch, site, device, techGroup, signedIn } = useApp();
+  const { state, dispatch, site, device, techGroup, sites, ports, techGroups } =
+    useApp();
   const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const otherMissing = techGroup === "Other" && !state.techGroupOther.trim();
 
-  if (!signedIn) return <Navigate to="/login" replace />;
-
-  function signOut() {
-    dispatch({ type: "signOut" });
-    navigate("/login");
-  }
-
-  function submit() {
-    if (site && device && state.port && techGroup !== null) {
-      console.log(techGroup);
-      dispatch({ type: "submit" });
-      navigate("/submitted");
+  async function submit() {
+    if (site && device && state.port && techGroup !== null && !otherMissing) {
+      setSubmitting(true);
+      setSubmitError("");
+      try {
+        const saved = await submitRequest({
+          siteId: site.id,
+          deviceId: device.id,
+          port: state.port,
+          techGroup,
+          techGroupOther: state.techGroupOther,
+        });
+        dispatch({ type: "submit", at: saved.submittedAt });
+        navigate("/submitted");
+      } catch (e) {
+        setSubmitError(e.message);
+      } finally {
+        setSubmitting(false);
+      }
     }
   }
 
   return (
     <>
       {/*==== Nav Header ====*/}
-      <header className="topbar">
-        <div className="topbar__inner">
-          <Eyebrow>SL Green · Network Operations Request Portal</Eyebrow>
-          <div className="topbar__user">
-            <span>{state.username}</span>
-            <LinkButton onClick={signOut}>Sign out</LinkButton>
-          </div>
-        </div>
-      </header>
+      <NavBar />
+      <AdminPanel />
 
       {/*==== Form Header ====*/}
       <main className="form-page">
@@ -59,7 +65,7 @@ export default function RequestForm() {
             <SearchableSelect
               id="site"
               placeholder="Search or select a site"
-              items={SITES}
+              items={sites}
               selected={site}
               emptyText="No matching sites"
               getKey={(s) => s.id}
@@ -86,8 +92,8 @@ export default function RequestForm() {
                 getInputLabel={(d) => d.name + " · Floor " + d.floor}
                 renderItem={(d) => (
                   <>
-                    <span className="sd__item-name">{d.name}</span>
-                    <span className="sd__item-floor"> · Floor {d.floor}</span>
+                    <span className="sd_item-name">{d.name}</span>
+                    <span className="sd_item-floor"> · Floor {d.floor}</span>
                   </>
                 )}
                 onSelect={(d) => dispatch({ type: "pickDevice", id: d.id })}
@@ -102,11 +108,11 @@ export default function RequestForm() {
             <Card done={state.port !== null}>
               <div className="card-title">3. Select a Switch Port</div>
 
-              <Field id="port" label="Select one port, 1-48" required>
+              <Field id="port" label="Select one port" required>
                 <SearchableSelect
                   id="port"
                   placeholder="Search or select a port"
-                  items={Array.from({ length: 48 }, (_, i) => i + 1)}
+                  items={ports}
                   selected={state.port}
                   emptyText="No available ports"
                   getKey={(n) => n}
@@ -139,20 +145,37 @@ export default function RequestForm() {
               )} */}
               {/*==== Technology Group Dropdown ====*/}
               {state.port !== null && (
-                <Field id="tg" label="Technology Group" required>
-                  <SearchableSelect
-                    id="tg"
-                    placeholder="Search or select a technology group"
-                    items={TECHGROUPS}
-                    selected={techGroup}
-                    emptyText="No matching technology groups"
-                    getKey={(t) => t}
-                    getSearchText={(t) => t}
-                    getInputLabel={(t) => t}
-                    renderItem={(t) => t}
-                    onSelect={(t) => dispatch({ type: "pickTechGroup", t })}
-                  />
-                </Field>
+                <div className="field-row">
+                  <Field id="tg" label="Technology Group" required>
+                    <SearchableSelect
+                      id="tg"
+                      placeholder="Search or select a technology group"
+                      items={techGroups}
+                      selected={techGroup}
+                      emptyText="No matching technology groups"
+                      getKey={(t) => t}
+                      getSearchText={(t) => t}
+                      getInputLabel={(t) => t}
+                      renderItem={(t) => t}
+                      onSelect={(t) => dispatch({ type: "pickTechGroup", t })}
+                    />
+                  </Field>
+                  {techGroup === "Other" && (
+                    <Field id="tg-other" label="Please specify" required>
+                      <TextInput
+                        id="tg-other"
+                        placeholder="Describe the technology group"
+                        value={state.techGroupOther}
+                        onChange={(e) =>
+                          dispatch({
+                            type: "setTechGroupOther",
+                            v: e.target.value,
+                          })
+                        }
+                      />
+                    </Field>
+                  )}
+                </div>
               )}
             </Card>
 
@@ -165,12 +188,22 @@ export default function RequestForm() {
               </Button>
               <Button
                 variant="primary"
-                disabled={techGroup === null || techGroup === undefined}
+                disabled={
+                  techGroup === null ||
+                  techGroup === undefined ||
+                  otherMissing ||
+                  submitting
+                }
                 onClick={submit}
               >
-                Submit request
+                {submitting ? "Submitting…" : "Submit request"}
               </Button>
             </div>
+            {submitError && (
+              <div role="alert" className="subtitle">
+                Couldn’t submit: {submitError}
+              </div>
+            )}
           </>
         )}
       </main>
