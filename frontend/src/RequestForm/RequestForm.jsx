@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useApp } from "../state/AppContext.jsx";
 import { submitRequest } from "../api/client.js";
 import NavBar from "../components/NavBar/NavBar.jsx";
-import AdminPanel from "../components/AdminPanel/AdminPanel.jsx";
+import AdminPanel from "../AdminPanel/AdminPanel.jsx";
 import GradientTitle from "../components/GradientTitle/GradientTitle.jsx";
 import Card from "../components/Card/Card.jsx";
 import Field from "../components/Field/Field.jsx";
