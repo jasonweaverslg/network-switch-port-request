@@ -1,13 +1,19 @@
-import { useApp } from "../state/AppContext.jsx";
+import { useAdmin } from "./AdminContext.jsx";
 import Button from "../components/Button/Button.jsx";
 import AdminPageHeader from "./AdminPageHeader.jsx";
 import AdminOption from "./AdminOption.jsx";
 import { Plus } from "./icons.jsx";
 import { plural } from "./plural.js";
+import { useAddForm } from "./useAddForm.js";
+import { newId } from "./applyOps.js";
 
-// Sites list. Only navigation works; the "Add site" form is not wired yet.
+// Sites list. Navigation and "Add site" work; rename/remove live on the site page.
 export default function SitesPage({ onBack, onOpenSite }) {
-  const { sites } = useApp();
+  const { sites } = useAdmin();
+  const add = useAddForm(
+    (name) => ({ op: "addSite", id: newId("site"), name }),
+    "Enter a site name.",
+  );
   return (
     <>
       <AdminPageHeader
@@ -30,7 +36,7 @@ export default function SitesPage({ onBack, onOpenSite }) {
           />
         ))}
 
-        <div className="admin-add">
+        <form className="admin-add" onSubmit={add.onSubmit} noValidate>
           <label className="admin-add_label" htmlFor="admin-new-site">
             New site name <span className="req">*</span>
           </label>
@@ -41,16 +47,24 @@ export default function SitesPage({ onBack, onOpenSite }) {
               type="text"
               autoComplete="off"
               placeholder="e.g. 750 Third Avenue"
+              value={add.value}
+              onChange={add.onChange}
+              aria-invalid={add.error ? true : undefined}
             />
-            <Button variant="primary">
+            <Button variant="primary" type="submit">
               <Plus size={16} /> Add site
             </Button>
           </div>
+          {add.error && (
+            <p className="admin-add_error" role="alert">
+              {add.error}
+            </p>
+          )}
           <p className="admin-add_hint">
             A network device isn’t required. Until one is added, users who pick
             this site see “No valid devices found.”
           </p>
-        </div>
+        </form>
       </div>
     </>
   );

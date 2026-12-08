@@ -206,6 +206,36 @@
   line-height: 1.3;
   color: var(--gray-500);
 }
+.admin-pending {
+  font-size: 13px;
+  color: var(--gray-700, var(--gray-800));
+}
+.admin-pending summary {
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+}
+.admin-pending_list {
+  margin: 6px 0;
+  padding-left: 20px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.admin-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.admin-edit-row .fc {
+  flex: 1;
+  min-width: 120px;
+}
+.admin-edit-error {
+  flex-basis: 100%;
+}
 .admin-panel_actions {
   flex: none;
   display: flex;
@@ -412,6 +442,11 @@
   margin: 0;
   font-size: 14px;
   color: var(--gray-500);
+}
+.admin-add_error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--error-fg);
 }
 .admin-add_fields {
   display: flex;

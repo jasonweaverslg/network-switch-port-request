@@ -6,7 +6,7 @@ import {
   useReducer,
   useState,
 } from "react";
-import { getConfig } from "../api/client.js";
+import { applyAdminChanges, getConfig } from "../api/client.js";
 
 // const blankForm = { siteId: null, deviceId: null, port: null, comment: "" };
 const blankForm = {
@@ -88,6 +88,12 @@ export function AppProvider({ children }) {
     refreshConfig();
   }, [refreshConfig]);
 
+  // Applies admin ops on the server and swaps in the returned config. Throws on
+  // failure so the caller can show the message (doesn't trip the error screen).
+  const applyChanges = useCallback(async (changes) => {
+    setConfig(await applyAdminChanges(changes));
+  }, []);
+
   const { sites, ports, techGroups } = config;
   const site = sites.find((x) => x.id === state.siteId) || null;
   const device = site
@@ -131,6 +137,7 @@ export function AppProvider({ children }) {
         ports,
         techGroups,
         refreshConfig,
+        applyChanges,
       }}
     >
       {children}

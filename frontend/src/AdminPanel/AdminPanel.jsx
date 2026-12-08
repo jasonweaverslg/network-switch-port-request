@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { useApp } from "../state/AppContext.jsx";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "../components/Button/Button.jsx";
+import { AdminProvider, useAdmin } from "./AdminContext.jsx";
+import { applyOps, describeOp } from "./applyOps.js";
 import AdminOption from "./AdminOption.jsx";
 import SitesPage from "./SitesPage.jsx";
 import SitePage from "./SitePage.jsx";
@@ -13,7 +14,7 @@ import "./AdminPanel.css";
 const HOME = { page: "home" };
 
 function HomeView({ onOpen }) {
-  const { sites, ports, techGroups } = useApp();
+  const { sites, ports, techGroups } = useAdmin();
   const options = [
     {
       title: "Sites & network devices",
@@ -57,12 +58,70 @@ function HomeView({ onOpen }) {
   );
 }
 
+// Footer: pending-change summary with Discard / Confirm.
+function PendingFooter() {
+  const { ops, confirmed, discard, confirm, confirming, confirmError } = useAdmin();
+  const lines = useMemo(() => {
+    const out = [];
+    let before = confirmed;
+    for (const op of ops) {
+      out.push(describeOp(op, before));
+      before = applyOps(before, [op]);
+    }
+    return out;
+  }, [ops, confirmed]);
+  const n = ops.length;
+  return (
+    <div className="admin-panel_footer">
+      <div className="admin-panel_summary">
+        <div className="admin-panel_status">
+          {n === 0 ? "No pending changes" : `${plural(n, "pending change", "pending changes")}`}
+        </div>
+        {n > 0 && (
+          <details className="admin-pending">
+            <summary>Review changes</summary>
+            <ol className="admin-pending_list">
+              {lines.map((l, i) => (
+                <li key={i}>{l}</li>
+              ))}
+            </ol>
+          </details>
+        )}
+        {confirmError && (
+          <div className="admin-add_error" role="alert">
+            {confirmError}
+          </div>
+        )}
+        <div className="admin-panel_hint">
+          Nothing changes on the request form until you confirm.
+        </div>
+      </div>
+      <div className="admin-panel_actions">
+        <Button variant="secondary" disabled={n === 0 || confirming} onClick={discard}>
+          Discard
+        </Button>
+        <Button variant="primary" disabled={n === 0 || confirming} onClick={confirm}>
+          {confirming ? "Saving…" : "Confirm changes"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // Fixed "Admin Panel" ribbon + right-hand slide-in drawer.
 // The ribbon toggles the drawer and rides the drawer's left edge while it is open.
-// Pages (home > sites > site) are switched with local state. Only navigation works
-// so far; the editing controls and the footer buttons are placeholders.
+// Pages (home > sites > site) are switched with local state. Edits are queued as
+// pending changes (AdminContext) until the footer's Confirm is used.
 export default function AdminPanel() {
-  const { sites } = useApp();
+  return (
+    <AdminProvider>
+      <AdminPanelShell />
+    </AdminProvider>
+  );
+}
+
+function AdminPanelShell() {
+  const { sites } = useAdmin();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(HOME);
   const ribbonRef = useRef(null);
@@ -155,22 +214,7 @@ export default function AdminPanel() {
 
         {page}
 
-        <div className="admin-panel_footer">
-          <div className="admin-panel_summary">
-            <div className="admin-panel_status">No pending changes</div>
-            <div className="admin-panel_hint">
-              Nothing changes on the request form until you confirm.
-            </div>
-          </div>
-          <div className="admin-panel_actions">
-            <Button variant="secondary" disabled>
-              Discard
-            </Button>
-            <Button variant="primary" disabled>
-              Confirm changes
-            </Button>
-          </div>
-        </div>
+        <PendingFooter />
       </aside>
     </>
   );
