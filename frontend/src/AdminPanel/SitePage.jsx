@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAdmin } from "./AdminContext.jsx";
+import { getSiteDevices } from "../api/client.js";
 import Button from "../components/Button/Button.jsx";
 import AdminPageHeader from "./AdminPageHeader.jsx";
 import { ChevronDown, Pencil, Plus, Trash } from "./icons.jsx";
@@ -123,9 +124,9 @@ function DeviceRow({ site, device }) {
 }
 
 // Site detail: rename/remove the site, manage its devices, add devices
-// (optionally prefilled from devices at other sites). Edits are queued.
+// (optionally prefilled from this site's existing devices). Edits are queued.
 export default function SitePage({ site, onBack }) {
-  const { sites, queue } = useAdmin();
+  const { confirmed, queue } = useAdmin();
   const count = plural(site.devices.length, "device", "devices");
 
   // Rename site
@@ -146,23 +147,29 @@ export default function SitePage({ site, onBack }) {
   const [devFloor, setDevFloor] = useState("");
   const [devError, setDevError] = useState("");
 
-  // Distinct "name · floor" combos across all sites, minus those already here.
+  // Distinct "name · floor" combos already at this site, from the API.
+  // Reloaded when the confirmed config changes (e.g. after confirming edits).
+  const [siteDevices, setSiteDevices] = useState([]);
+  useEffect(() => {
+    let ignore = false;
+    getSiteDevices(site.id)
+      .then((list) => !ignore && setSiteDevices(list))
+      .catch(() => !ignore && setSiteDevices([]));
+    return () => {
+      ignore = true;
+    };
+  }, [site.id, confirmed.sites]);
   const prefills = useMemo(() => {
-    const here = new Set(
-      site.devices.map((d) => `${d.name.toLowerCase()}|${d.floor.toLowerCase()}`),
-    );
     const seen = new Set();
     const out = [];
-    for (const s of sites) {
-      for (const d of s.devices) {
-        const key = `${d.name.toLowerCase()}|${d.floor.toLowerCase()}`;
-        if (here.has(key) || seen.has(key)) continue;
-        seen.add(key);
-        out.push({ key, name: d.name, floor: d.floor });
-      }
+    for (const d of siteDevices) {
+      const key = `${d.name.toLowerCase()}|${d.floor.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ key, name: d.name, floor: d.floor });
     }
     return out;
-  }, [sites, site]);
+  }, [siteDevices]);
 
   const onPrefill = (e) => {
     const p = prefills.find((x) => x.key === e.target.value);

@@ -13,6 +13,8 @@ async function request(path, options = {}) {
 }
 
 export const getConfig = () => request("/config");
+export const getSiteDevices = (siteId) =>
+  request(`/sites/${encodeURIComponent(siteId)}/devices`);
 export const submitRequest = (body) =>
   request("/requests", { method: "POST", body: JSON.stringify(body) });
 export const applyAdminChanges = (changes) =>

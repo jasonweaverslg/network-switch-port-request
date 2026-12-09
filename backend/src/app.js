@@ -12,7 +12,12 @@ export function createApp() {
   // ---- Reads used by the request form ----
   app.get("/api/config", (req, res) => res.json(getConfig()));
   app.get("/api/sites", (req, res) => res.json(getConfig().sites));
-  app.get("/api/ports", (req, res) => res.json(getConfig().ports));
+  app.get("/api/sites/:siteId/devices", (req, res, next) => {
+    const site = getConfig().sites.find((s) => s.id === req.params.siteId);
+    if (!site) return next(new HttpError("Unknown site", 404));
+    res.json(site.devices);
+  });
+  app.get("/api/ports",(req, res) => res.json(getConfig().ports));
   app.get("/api/tech-groups", (req, res) => res.json(getConfig().techGroups));
 
   // ---- Admin: apply a whole pending batch atomically ----
