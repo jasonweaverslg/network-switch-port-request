@@ -328,6 +328,15 @@ textarea.fc {
   justify-content: space-between;
   gap: 8px;
 }
+.topbar_admin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto; /* keeps it on the far right even when children are present */
+}
+.topbar_admin label {
+  cursor: pointer;
+}
 .form-page {
   max-width: 760px;
   width: 100%;

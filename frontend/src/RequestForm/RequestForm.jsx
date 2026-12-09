@@ -18,6 +18,7 @@ export default function RequestForm() {
   const { state, dispatch, site, device, techGroup, sites, ports, techGroups } =
     useApp();
   const navigate = useNavigate();
+  const [isAdmin, setIsAdmin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const otherMissing = techGroup === "Other" && !state.techGroupOther.trim();
@@ -48,8 +49,8 @@ export default function RequestForm() {
   return (
     <>
       {/*==== Nav Header ====*/}
-      <NavBar />
-      <AdminPanel />
+      <NavBar isAdmin={isAdmin} onAdminChange={setIsAdmin} />
+      {isAdmin && <AdminPanel />}
 
       {/*==== Form Header ====*/}
       <main className="form-page">
