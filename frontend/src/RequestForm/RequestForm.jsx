@@ -33,6 +33,7 @@ export default function RequestForm() {
           port: state.port,
           techGroup,
           techGroupOther: state.techGroupOther,
+          comment: state.comment.trim(),
         });
         dispatch({ type: "submit", at: saved.submittedAt });
         navigate("/submitted");
@@ -123,26 +124,6 @@ export default function RequestForm() {
                   matches={(n, q) => String(n) === q}
                 />
               </Field>
-              {/* <PortGrid
-                selected={state.port}
-                onSelect={(n) => dispatch({ type: "pickPort", n })}
-              /> */}
-              {/* {state.port !== null && (
-                <Field
-                  id="cmt"
-                  label={`Purpose of port ${state.port} (optional)`}
-                  style={{ paddingTop: 4 }}
-                >
-                  <TextArea
-                    id="cmt"
-                    placeholder="e.g. Security camera"
-                    value={state.comment}
-                    onChange={(e) =>
-                      dispatch({ type: "setComment", v: e.target.value })
-                    }
-                  />
-                </Field>
-              )} */}
               {/*==== Technology Group Dropdown ====*/}
               {state.port !== null && (
                 <div className="field-row">
@@ -178,6 +159,26 @@ export default function RequestForm() {
                 </div>
               )}
             </Card>
+
+            {/*==== Optional Comment ====*/}
+            {techGroup && (
+              <Card done={state.comment.trim() !== ""} title="4. Comment">
+                <Field
+                  id="cmt"
+                  label={`Additional comments (optional) · ${state.comment.length}/255`}
+                >
+                  <TextInput
+                    id="cmt"
+                    maxLength={255}
+                    placeholder="Type any comments here..."
+                    value={state.comment}
+                    onChange={(e) =>
+                      dispatch({ type: "setComment", v: e.target.value })
+                    }
+                  />
+                </Field>
+              </Card>
+            )}
 
             <div className="action-bar flex-row-wrap justify-end gap-8">
               <Button

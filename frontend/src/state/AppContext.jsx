@@ -15,6 +15,7 @@ const blankForm = {
   port: null,
   techGroup: null,
   techGroupOther: "",
+  comment: "",
 };
 const initial = {
   submitted: false,
@@ -36,7 +37,13 @@ function reducer(s, a) {
         comment: "",
       };
     case "pickPort":
-      return { ...s, port: a.n, techGroup: null, techGroupOther: "" };
+      return {
+        ...s,
+        port: a.n,
+        techGroup: null,
+        techGroupOther: "",
+        comment: "",
+      };
     case "pickTechGroup":
       return {
         ...s,
@@ -45,8 +52,8 @@ function reducer(s, a) {
       };
     case "setTechGroupOther":
       return { ...s, techGroupOther: a.v };
-    // case "setComment":
-    //   return { ...s, comment: a.v };
+    case "setComment":
+      return { ...s, comment: a.v.slice(0, 255) };
     case "resetForm":
       return { ...s, ...blankForm };
     case "submit":

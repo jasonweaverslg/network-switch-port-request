@@ -16,6 +16,7 @@ export function buildRequestCsv({
   port,
   techGroup,
   techGroupOther,
+  comment,
 }) {
   const tech =
     techGroup === "Other" ? `Other - ${techGroupOther.trim()}` : techGroup;
@@ -27,8 +28,18 @@ export function buildRequestCsv({
     "Floor",
     "Port",
     "Technology Group",
+    "Comment",
   ];
-  const row = [user, submittedAt, site.name, device.name, device.floor, port, tech];
+  const row = [
+    user,
+    submittedAt,
+    site.name,
+    device.name,
+    device.floor,
+    port,
+    tech,
+    (comment ?? "").trim(),
+  ];
   // BOM so Excel detects UTF-8.
   return "﻿" + [header, row].map((r) => r.map(cell).join(",")).join("\r\n");
 }

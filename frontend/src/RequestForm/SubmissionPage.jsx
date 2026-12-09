@@ -21,6 +21,7 @@ export default function SubmissionPage() {
       port: state.port,
       techGroup,
       techGroupOther: state.techGroupOther,
+      comment: state.comment,
     });
     return URL.createObjectURL(
       new Blob([csv], { type: "text/csv;charset=utf-8" }),
@@ -30,6 +31,7 @@ export default function SubmissionPage() {
     state.submittedAt,
     state.port,
     state.techGroupOther,
+    state.comment,
     site,
     device,
     techGroup,
@@ -62,12 +64,17 @@ export default function SubmissionPage() {
             <SummaryCell label="Floor" value={device.floor} />
             <SummaryCell label="Port" value={state.port} />
             <SummaryCell
-              label="Purpose"
+              label="Technology Group"
               value={
                 techGroup === "Other"
                   ? `Other - ${state.techGroupOther.trim()}`
-                  : techGroup || "No comment provided"
+                  : techGroup || "—"
               }
+              span2
+            />
+            <SummaryCell
+              label="Comment"
+              value={state.comment?.trim() || "No comment provided"}
               span2
             />
           </div>

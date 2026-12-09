@@ -32,7 +32,7 @@ export function createApp() {
   // ---- Submissions ----
   app.post("/api/requests", async (req, res, next) => {
     try {
-      const { siteId, deviceId, port, techGroup, techGroupOther } =
+      const { siteId, deviceId, port, techGroup, techGroupOther, comment } =
         req.body ?? {};
       const cfg = getConfig();
       const site = cfg.sites.find((s) => s.id === siteId);
@@ -46,6 +46,9 @@ export function createApp() {
         typeof techGroupOther === "string" ? techGroupOther.trim() : "";
       if (techGroup === "Other" && !other)
         throw new HttpError("Please specify the technology group");
+      const note = typeof comment === "string" ? comment.trim() : "";
+      if (note.length > 255)
+        throw new HttpError("Comment must be 255 characters or fewer");
       const saved = await addRequest({
         siteId,
         siteName: site.name,
@@ -55,6 +58,7 @@ export function createApp() {
         port,
         techGroup,
         techGroupOther: techGroup === "Other" ? other : "",
+        comment: note,
       });
       res.status(201).json(saved);
     } catch (e) {
