@@ -56,8 +56,25 @@ function PortCard({ port, onRenamed, onRemoved }) {
 // Switch ports: select a port to rename or remove it, or add new ones.
 // Edits are queued as pending changes.
 export default function SwitchPortsPage({ onBack }) {
-  const { ports } = useAdmin();
+  const { ports, queue } = useAdmin();
   const [selected, setSelected] = useState(null);
+  const [dragging, setDragging] = useState(null);
+  // Where the dragged port would land: { index, side, toIndex } or null.
+  const [drop, setDrop] = useState(null);
+  const endDrag = () => {
+    setDragging(null);
+    setDrop(null);
+  };
+  // Drop target from the cursor: the left half of a button means "before" it,
+  // the right half "after". Slots that would not move the port give null.
+  const dropFor = (i, e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const side = e.clientX < r.left + r.width / 2 ? "before" : "after";
+    const slot = side === "before" ? i : i + 1;
+    const from = ports.indexOf(dragging);
+    const toIndex = slot > from ? slot - 1 : slot;
+    return toIndex === from ? null : { index: i, side, toIndex };
+  };
   const add = useAddForm(
     (input) => ({ op: "addPorts", input }),
     "Enter a port number, label or range.",
@@ -73,22 +90,69 @@ export default function SwitchPortsPage({ onBack }) {
       <div className="admin-panel_body">
         <p className="admin-panel_intro">
           Ports are independent of site and device. Select a port to rename or
-          remove it.
+          remove it, or drag ports to change their order in the dropdown.
         </p>
-        <div className="admin-port-grid">
-          {ports.map((p) => {
+        <div
+          className="admin-port-grid"
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setDrop(null);
+          }}
+        >
+          {ports.map((p, i) => {
             const sel = selected === p;
+            const cls =
+              "admin-port" +
+              (sel ? " admin-port-selected" : "") +
+              (dragging === p ? " admin-port-dragging" : "");
             return (
+              <div className="admin-port-cell" key={p}>
+              {drop?.index === i && (
+                <span
+                  className={`admin-port-marker admin-port-marker-${drop.side}`}
+                  aria-hidden="true"
+                />
+              )}
               <button
-                key={p}
                 type="button"
-                className={"admin-port" + (sel ? " admin-port-selected" : "")}
+                className={cls}
                 aria-pressed={sel}
                 aria-label={`Port ${p}`}
                 onClick={() => setSelected(p)}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", p);
+                  setDragging(p);
+                }}
+                onDragOver={(e) => {
+                  if (dragging === null) return;
+                  e.preventDefault();
+                  const next = dropFor(i, e);
+                  e.dataTransfer.dropEffect = next ? "move" : "none";
+                  if (
+                    next?.index !== drop?.index ||
+                    next?.side !== drop?.side
+                  ) {
+                    setDrop(next);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const target = dragging !== null ? dropFor(i, e) : null;
+                  if (target) {
+                    try {
+                      queue({ op: "movePort", port: dragging, toIndex: target.toIndex });
+                    } catch (err) {
+                      console.error(err);
+                    }
+                  }
+                  endDrag();
+                }}
+                onDragEnd={endDrag}
               >
                 {p}
               </button>
+              </div>
             );
           })}
         </div>

@@ -94,6 +94,15 @@ const handlers = {
     if (!cfg.ports.includes(o.port)) throw new Error(`Port not found: ${o.port}`);
     cfg.ports = cfg.ports.filter((p) => p !== o.port);
   },
+  movePort(cfg, o) {
+    const from = cfg.ports.indexOf(o.port);
+    if (from < 0) throw new Error(`Port not found: ${o.port}`);
+    if (!Number.isInteger(o.toIndex) || o.toIndex < 0 || o.toIndex >= cfg.ports.length) {
+      throw new Error(`Invalid position: ${o.toIndex}`);
+    }
+    cfg.ports.splice(from, 1);
+    cfg.ports.splice(o.toIndex, 0, o.port);
+  },
   addTechGroup(cfg, o) {
     const name = need(o.name, "Technology group");
     if (cfg.techGroups.some((g) => same(g, name))) throw new Error(`Technology group already exists: ${name}`);
@@ -147,6 +156,8 @@ export function describeOp(op, before) {
       return `Rename port ${op.from} to ${op.to}`;
     case "removePort":
       return `Remove port ${op.port}`;
+    case "movePort":
+      return `Move port ${op.port} to position ${op.toIndex + 1}`;
     case "addTechGroup":
       return `Add technology group “${op.name}”`;
     case "renameTechGroup":

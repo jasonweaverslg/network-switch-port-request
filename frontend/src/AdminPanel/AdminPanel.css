@@ -506,6 +506,7 @@
   }
 }
 .admin-port {
+  position: relative;
   height: 40px;
   padding: 0;
   font: inherit;
@@ -519,6 +520,36 @@
 }
 .admin-port:hover {
   background: var(--gray-50);
+}
+.admin-port[draggable="true"] {
+  cursor: grab;
+}
+.admin-port-dragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+/* Insertion marker: a vertical bar centred in the 8px gap beside the target. */
+.admin-port-cell {
+  position: relative;
+}
+.admin-port-cell > .admin-port {
+  width: 100%;
+}
+.admin-port-marker {
+  position: absolute;
+  z-index: 2;
+  top: -2px;
+  bottom: -2px;
+  width: 4px;
+  border-radius: 2px;
+  background: #2563eb;
+  pointer-events: none;
+}
+.admin-port-marker-before {
+  left: -6px;
+}
+.admin-port-marker-after {
+  right: -6px;
 }
 .admin-port:focus-visible {
   outline: none;
