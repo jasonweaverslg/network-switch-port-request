@@ -1,9 +1,9 @@
-// Generates backend/data/db.json from the frontend mock data.
-// Usage: npm run seed   (overwrites any existing db.json)
+// Generates backend/data/db.json from backend/data/seedData.js.
+// Usage: npm run seed   (overwrites any existing db.json; requests.json is left alone)
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITES, TECHGROUPS } from "../../frontend/src/data/mock.js";
+import { SITES, TECHGROUPS } from "../data/seedData.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const file = resolve(here, "../data/db.json");
@@ -16,7 +16,6 @@ const db = {
   })),
   ports: Array.from({ length: 48 }, (_, i) => String(i + 1)),
   techGroups: [...TECHGROUPS],
-  requests: [],
 };
 
 mkdirSync(dirname(file), { recursive: true });

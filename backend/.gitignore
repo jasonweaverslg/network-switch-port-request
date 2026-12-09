@@ -1,3 +1,5 @@
 node_modules/
 data/db.json
 data/db.json.tmp
+data/requests.json
+data/requests.json.tmp
